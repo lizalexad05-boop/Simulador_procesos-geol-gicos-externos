@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Procesos geológicos externos de la Tierra</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@600;700&family=Work+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#eceff1;--card:#fff;--ink:#1f2a2c;--mut:#556367;--line:#cbd3d6;--acc:#8a5a2b;--sky:#dcecf3;--rock:#8b8379;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121819;--card:#1a2426;--ink:#e8eeef;--mut:#9fb0b4;--line:#33444a;--acc:#e0a869;--sky:#1d3340;--rock:#58524b}}
+:root[data-theme="dark"]{--bg:#121819;--card:#1a2426;--ink:#e8eeef;--mut:#9fb0b4;--line:#33444a;--acc:#e0a869;--sky:#1d3340;--rock:#58524b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Work Sans",system-ui,sans-serif}
+header,.bar,main{max-width:1200px;margin:auto;padding-left:20px;padding-right:20px}
+header{padding-top:20px}
+h1{font:700 clamp(22px,4vw,34px)/1.15 Spectral,Georgia,serif;margin:0 0 4px}
+header p{margin:0;color:var(--mut);max-width:72ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;padding-bottom:12px}
+.bar button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 14px;border-radius:6px;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:28px}
+.row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:16px}
+@media(max-width:860px){.row{grid-template-columns:1fr}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.map{padding:6px;overflow-x:auto}
+svg{width:100%;height:auto;display:block;min-width:620px}
+svg text{font-family:"Work Sans",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--sky);stroke-width:3px;pointer-events:none}
+svg text.bt{stroke:none;fill:#fff;font-weight:700}
+.feat{cursor:pointer;outline:none}
+.feat:hover{filter:brightness(1.12)}
+.feat:focus-visible,.feat.on{filter:drop-shadow(0 0 3px var(--ink))}
+.feat{transition:opacity .25s}
+.flow{stroke-dasharray:6 5;animation:fl 1s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-11}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+h2{font:700 21px/1.2 Spectral,Georgia,serif;margin:0 0 6px}
+h3{font:600 14px/1.3 "Work Sans",sans-serif;margin:0 0 10px}
+.pill{display:inline-block;color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;margin:0 6px 6px 0}
+dl{margin:8px 0 0;font-size:14px}dt{font-weight:600;margin-top:8px}dd{margin:0;color:var(--mut)}
+.lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:7px 16px;margin:0 0 14px;padding:0;list-style:none;font-size:13px}
+.lg li{display:flex;gap:8px;align-items:center}
+.lg svg{flex:none;width:30px;height:18px;min-width:0}
+.lg svg text{display:none}
+small{color:var(--mut)}
+a{color:var(--acc)}ul{padding-left:20px;margin:0;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>Procesos geológicos externos de la Tierra</h1>
+<p>Perfil esquemático desde una cordillera hasta el fondo oceánico: la roca se meteoriza, se erosiona, se transporta y finalmente se sedimenta. Filtra por proceso y pulsa cualquier símbolo para ver el detalle.</p>
+</header>
+<div class="bar" id="bar" role="group" aria-label="Filtrar por proceso"></div>
+<main>
+<div class="row">
+<div class="box map"><svg id="m" viewBox="0 0 900 600" role="img" aria-label="Perfil de la montaña al océano con procesos de meteorización, erosión, transporte y sedimentación">
+<defs>
+<marker id="mT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1e88b5"/></marker>
+<marker id="mE" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c0392b"/></marker>
+</defs>
+<g id="bg"></g><g id="fg"></g><g id="sc"></g>
+</svg></div>
+<section class="box" id="info" aria-live="polite"></section>
+</div>
+<section class="box"><h3>Simbología: procesos</h3><ul class="lg" id="lgC"></ul><h3>Simbología: elementos del mapa</h3><ul class="lg" id="lgS"></ul></section>
+</main>
+<script>
+const NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id);
+const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const CAT={M:['Meteorización','#c8700f'],E:['Erosión','#c0392b'],T:['Transporte','#1e88b5'],S:['Sedimentación','#4f8a2e']};
+const pts=[[0,900],[25,1300],[60,2200],[110,3000],[150,2500],[200,1700],[235,1100],[275,650],[320,420],[380,260],[450,150],[520,80],[570,40],[600,0],[640,-20],[720,-120],[770,-700],[830,-1350],[900,-1450]];
+const el=x=>{for(let i=1;i<pts.length;i++)if(x<=pts[i][0]){const a=pts[i-1],b=pts[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return -1450};
+const Y=x=>380-el(x)*.04;
+const fn=h=>typeof h=='function'?h:()=>h;
+const poly=(a,b,tf,bf)=>{const X=[];for(let x=a;x<b;x+=5)X.push(x);X.push(b);const t=X.map(x=>x+' '+tf(x));return'M'+t.join('L')+'L'+X.reverse().map(x=>x+' '+bf(x)).join('L')+'Z'};
+const below=(a,b,t)=>poly(a,b,Y,x=>Y(x)+fn(t)(x));
+const above=(a,b,h)=>poly(a,b,x=>Y(x)-fn(h)(x),Y);
+const bell=(a,b,h)=>x=>h*Math.sin(Math.PI*(x-a)/(b-a));
+const along=(a,b,off)=>{let p=[];for(let x=a;x<=b;x+=5)p.push(x+' '+(Y(x)+off));return'M'+p.join('L')};
+const SEA='#3f9bc4';
+
+/* fondo */
+const bg=$('bg');
+mk('rect',{width:900,height:520,fill:'var(--sky)'},bg);
+mk('rect',{x:600,y:380,width:300,height:140,fill:SEA,'fill-opacity':.5},bg);
+mk('path',{d:`M0 380H900`,stroke:'var(--ink)','stroke-opacity':.35,'stroke-dasharray':'2 4'},bg);
+mk('path',{d:poly(0,900,Y,()=>520),fill:'var(--rock)'},bg);
+[205,345,565,665].forEach(x=>mk('path',{d:`M${x} 34V520`,stroke:'var(--ink)','stroke-opacity':.25,'stroke-dasharray':'3 5'},bg));
+[[100,'Montaña (zona fuente)'],[275,'Piedemonte'],[455,'Llanura'],[615,'Costa y delta'],[782,'Plataforma y talud']].forEach(z=>{const t=mk('text',{x:z[0],y:24,'text-anchor':'middle','font-size':12,'font-weight':600},bg);t.textContent=z[1]});
+const T=(x,y,s,sz,an,p)=>{const t=mk('text',{x,y,'text-anchor':an||'middle','font-size':sz||11,'font-weight':600},p||bg);t.textContent=s;return t};
+T(70,500,'Roca madre (basamento)',11);T(740,470,'Océano',13);
+
+/* entidades */
+const fg=$('fg'),feats=[];
+const F=(o,draw)=>{const g=mk('g',{class:'feat',tabindex:0,role:'button','aria-label':o.n},fg);g.dataset.id=o.id;draw(g);
+ const n=o.c.length;o.c.forEach((c,i)=>{const bx=o.x+(i-(n-1)/2)*24;mk('circle',{cx:bx,cy:o.y,r:11,fill:CAT[c][1],stroke:'#fff','stroke-width':1.5},g);T(bx,o.y+4.5,c,13,0,g).setAttribute('class','bt')});
+ o.g=g;feats.push(o)};
+const P=(d,a,p)=>mk('path',Object.assign({d},a),p);
+
+F({id:'frost',c:['M'],x:110,y:232,n:'Gelifracción',ag:'Ciclos de hielo y deshielo',res:'Bloques angulosos y canchales en las cumbres',ej:'Cumbres de los Andes, incluidos los volcanes ecuatorianos como el Chimborazo',
+ t:'El agua entra en las grietas de la roca, se congela y aumenta cerca de un 9 % de volumen; al repetirse cada día, la cuña de hielo fractura la roca sin cambiar su composición (meteorización física).'},g=>{
+ P(above(95,125,6),{fill:'#fff'},g);P('M100 262l5-8 5 8zM114 265l4-7 5 7zM88 277l4-6 4 6z',{fill:'var(--rock)',stroke:'var(--ink)','stroke-width':.8},g);P('M108 262l-3 9 4 5-2 8',{fill:'none',stroke:'var(--ink)','stroke-width':1.4},g)});
+
+F({id:'chimb',c:['M','E'],x:158,y:204,n:'Ejemplo andino: Chimborazo (Ecuador)',ag:'Hielo glaciar, ciclos de hielo y deshielo, agua de fusión',res:'Casquete glaciar en retroceso, detritos, morrenas y torrentes de deshielo',ej:'Chimborazo, 6263 m, estratovolcán andesítico-dacítico considerado inactivo',
+ t:'Es la cumbre más alta de Ecuador y el punto de la superficie más alejado del centro de la Tierra, por el abultamiento ecuatorial. Un casquete de hielo cubre su parte alta, con lenguas que históricamente bajaron hasta cerca de 4600 m. Su retroceso se ha atribuido al calentamiento global, a la ceniza volcánica y a El Niño. Su deshielo abastece de agua a las provincias de Bolívar y Chimborazo. Las fotografías no se pueden incrustar en esta página; se enlazan abajo.',
+ links:[['Nubes sobre el Chimborazo, de Ragnar Sigurdsson (CC BY-NC-SA 3.0)','https://imaggeo.egu.eu/view/270/'],['Vicuña frente al Chimborazo (Wikimedia Commons, imagen destacada)','https://c.enwp.org/wiki/File:Vicu%C3%B1a_-_Chimborazo,_Ecuador.jpg']]},g=>{
+ P('M158 215L116 256',{stroke:'var(--ink)','stroke-width':1,'stroke-dasharray':'3 3'},g);P(above(97,123,bell(97,123,5)),{fill:'#fff',stroke:'var(--ink)','stroke-width':.6},g);T(158,186,'Ej.: Chimborazo',11,0,g)});
+
+F({id:'regol',c:['M'],x:232,y:305,n:'Meteorización química y suelo',ag:'Agua, oxígeno, CO₂ y organismos',res:'Regolito, suelos, arcillas e iones disueltos',ej:'Suelos lateríticos de climas cálidos y húmedos',
+ t:'La roca se descompone químicamente: hidrólisis de los feldespatos hacia arcillas, oxidación del hierro y disolución. Es más rápida con calor y humedad y produce el material que luego se erosiona.'},g=>{
+ P(below(215,275,5),{fill:'#a8703f'},g)});
+
+F({id:'karst',c:['M'],x:368,y:440,n:'Disolución kárstica',ag:'Agua ligeramente ácida (H₂CO₃)',res:'Cuevas, dolinas, estalactitas y estalagmitas',ej:'Cenotes de Yucatán; cuevas de caliza',
+ t:'El agua con CO₂ disuelve la caliza: CaCO₃ + CO₂ + H₂O → Ca²⁺ + 2HCO₃⁻. Con el tiempo abre cavidades subterráneas y los iones disueltos viajan hasta el mar.'},g=>{
+ mk('ellipse',{cx:350,cy:398,rx:16,ry:6,fill:'var(--sky)',stroke:'var(--ink)','stroke-width':.8},g);mk('ellipse',{cx:374,cy:414,rx:11,ry:5,fill:'var(--sky)',stroke:'var(--ink)','stroke-width':.8},g);P('M350 404Q362 412 366 410',{fill:'none',stroke:'var(--sky)','stroke-width':2},g)});
+
+F({id:'glac',c:['E','T'],x:165,y:243,n:'Glaciar: erosión y transporte',ag:'Hielo en movimiento',res:'Circos, valles en U, estrías y morrenas',ej:'Glaciares andinos y alpinos (en retroceso por el calentamiento)',
+ t:'El hielo arranca roca (gelifracción y arranque) y la lima con los fragmentos que lleva (abrasión). Transporta bloques de todos los tamaños sin seleccionarlos y los entrega en su frente.'},g=>{
+ P(above(125,205,9),{fill:'#e6f3fa',stroke:'#8fbad3'},g);P(along(135,198,-14),{fill:'none',stroke:'#1e88b5','stroke-width':2,'marker-end':'url(#mT)',class:'flow'},g)});
+
+F({id:'mass',c:['E','T'],x:62,y:262,n:'Movimientos en masa',ag:'Gravedad (con agua, sismos o deshielo)',res:'Desprendimientos, deslizamientos, flujos y lahares',ej:'Deslizamientos y flujos de lodo en laderas andinas',
+ t:'La gravedad arrastra roca y suelo ladera abajo, sin necesidad de un medio de transporte como un río. Lluvias intensas, sismos o erupciones suelen desencadenarlos.'},g=>{
+ [30,40,52].forEach(x=>mk('rect',{x:x-2,y:Y(x)-5,width:5,height:5,fill:'var(--rock)',stroke:'var(--ink)','stroke-width':.8},g));P(along(75,40,-12),{fill:'none',stroke:'#c0392b','stroke-width':2,'marker-end':'url(#mE)',class:'flow'},g)});
+
+F({id:'talus',c:['S'],x:18,y:300,n:'Cono de derrubios',ag:'Gravedad',res:'Depósito de bloques angulosos al pie de la ladera',ej:'Canchales al pie de acantilados',
+ t:'Al perder pendiente, los fragmentos caídos se acumulan al pie de la ladera formando un cono de derrubios, mal seleccionado y de bloques angulosos.'},g=>{
+ P(above(0,50,x=>14*(1-x/60)),{fill:'#a89c8c',stroke:'var(--ink)','stroke-width':.6},g)});
+
+F({id:'mor',c:['S'],x:200,y:270,n:'Morrenas',ag:'Hielo glaciar',res:'Till: mezcla caótica de bloques, gravas y arcilla',ej:'Crestas morrénicas en frentes glaciares',
+ t:'Cuando el hielo se funde, deja caer toda su carga en forma de crestas. El depósito no tiene estratificación ni selección de tamaños.'},g=>{
+ P(above(188,218,bell(188,218,10)),{fill:'#9b8f80',stroke:'var(--ink)','stroke-width':.6},g)});
+
+F({id:'gorge',c:['E'],x:262,y:322,n:'Incisión fluvial',ag:'Corriente de agua con carga abrasiva',res:'Valles en V, gargantas, cañones y cascadas',ej:'Cañones excavados en cordilleras activas',
+ t:'En la montaña la pendiente es fuerte y el río tiene energía de sobra: profundiza su cauce con los fragmentos que arrastra y forma valles en V.'},g=>{
+ P(`M246 ${Y(246)}L255 ${Y(255)+13}L264 ${Y(264)}Z`,{fill:'var(--sky)'},g)});
+
+F({id:'fan',c:['S'],x:312,y:330,n:'Abanico aluvial',ag:'Corrientes que pierden pendiente',res:'Depósitos de gravas y arenas en forma de abanico',ej:'Abanicos al pie de frentes montañosos',
+ t:'Al salir de la montaña el río pierde pendiente y velocidad, y deposita primero lo más grueso. Resulta un cuerpo en abanico, grueso en el ápice y más fino en el borde.'},g=>{
+ P(below(275,345,x=>13*(1-(x-275)/75)),{fill:'#c8a064',stroke:'var(--ink)','stroke-width':.6},g)});
+
+F({id:'river',c:['T'],x:350,y:332,n:'Transporte fluvial',ag:'Río',res:'Carga disuelta, en suspensión, saltante y de fondo; granos más finos y redondeados aguas abajo',ej:'Ríos que llevan sedimento de la cordillera al océano',
+ t:'El río mueve los materiales en disolución, en suspensión (limos, arcillas), por saltos y por arrastre en el fondo. La capacidad de carga depende de la velocidad del agua.'},g=>{
+ const d=along(205,600,-1);P(d,{fill:'none',stroke:'rgba(0,0,0,0)','stroke-width':14},g);P(d,{fill:'none',stroke:'#1e88b5','stroke-width':2.6},g);P(d,{fill:'none',stroke:'#fff','stroke-width':1.2,'stroke-opacity':.8,class:'flow'},g);
+ [230,300,380,470,540].forEach((x,i)=>mk('circle',{cx:x,cy:Y(x)+1.5,r:2.4-i*.25,fill:'#7b5a3a'},g))});
+
+F({id:'flood',c:['S'],x:505,y:345,n:'Llanura de inundación',ag:'Desbordes y meandros del río',res:'Limos, arcillas y arenas; terrazas y meandros',ej:'Llanuras aluviales de grandes ríos',
+ t:'En las crecidas el agua sale del cauce y deja una capa de finos. Con el paso del tiempo, la llanura se eleva y el río cambia de lugar, dejando terrazas.'},g=>{
+ P(below(345,565,4),{fill:'#7fa05a',stroke:'var(--ink)','stroke-width':.5},g)});
+
+F({id:'wind',c:['E','T'],x:420,y:305,n:'Acción del viento',ag:'Viento',res:'Deflación, ventifactos, polvo en suspensión y arena saltante',ej:'Desiertos del Sáhara y depósitos de loess en China',
+ t:'En ambientes secos y con poca vegetación el viento levanta partículas (deflación), pule rocas con arena (abrasión) y las transporta: polvo en suspensión, arena por saltos y granos mayores arrastrados.'},g=>{
+ [326,336,346].forEach((y,i)=>P(`M${375+i*8} ${y}h${60-i*8}`,{stroke:'#1e88b5','stroke-width':2,'marker-end':'url(#mT)',class:'flow'},g));[430,445,455].forEach((x,i)=>mk('circle',{cx:x,cy:352-i*3,r:1.6,fill:'#b8934b'},g))});
+
+F({id:'dune',c:['S'],x:445,y:342,n:'Dunas eólicas',ag:'Viento',res:'Arena bien seleccionada con estratificación cruzada',ej:'Campos de dunas desérticos y costeros',
+ t:'La arena rueda y salta por la cara de barlovento y cae por la de sotavento, haciendo avanzar la duna. Queda arena fina muy bien seleccionada.'},g=>{
+ P(above(395,455,x=>9*Math.abs(Math.sin((x-395)*Math.PI/20))),{fill:'#e3c27a',stroke:'var(--ink)','stroke-width':.5},g)});
+
+F({id:'wave',c:['E'],x:632,y:345,n:'Erosión litoral',ag:'Oleaje y corrientes costeras',res:'Acantilados, plataformas de abrasión y playas',ej:'Costas rocosas y frentes deltaicos',
+ t:'Las olas golpean la costa con fuerza hidráulica y abrasión con arena y cantos. Al desgastarla, producen sedimento que luego se redistribuye.'},g=>{
+ P('M672 369Q650 362 620 376',{fill:'none',stroke:'#c0392b','stroke-width':2.2,'marker-end':'url(#mE)',class:'flow'},g);P('M640 381q5-6 10 0t10 0t10 0',{fill:'none',stroke:'#fff','stroke-width':1.6},g)});
+
+F({id:'drift',c:['T'],x:664,y:420,n:'Deriva litoral',ag:'Oleaje oblicuo a la costa',res:'Arena movida a lo largo de la costa; flechas litorales y barras',ej:'Barreras arenosas y flechas de arena',
+ t:'Las olas llegan oblicuas y el agua que retorna baja por la línea de máxima pendiente, de modo que la arena avanza en zigzag a lo largo de la costa. En el perfil se simboliza como un flujo perpendicular al plano (⊙: hacia el observador).'},g=>{
+ mk('circle',{cx:640,cy:402,r:8,fill:'none',stroke:'#fff','stroke-width':2},g);mk('circle',{cx:640,cy:402,r:2.8,fill:'#fff'},g)});
+
+F({id:'delta',c:['S'],x:590,y:343,n:'Delta',ag:'Río que desemboca en agua tranquila',res:'Capas de fondo, frente y techo (bottomset, foreset, topset)',ej:'Deltas del Nilo, Mississippi y Ganges–Brahmaputra',
+ t:'Al entrar el río en el mar su velocidad cae y deposita su carga. La costa avanza (progradación) mediante capas inclinadas que se superponen.'},g=>{
+ P(below(560,665,bell(560,665,18)),{fill:'#c9a45c',stroke:'var(--ink)','stroke-width':.6},g)});
+
+F({id:'shelf',c:['S'],x:720,y:350,n:'Plataforma continental',ag:'Corrientes marinas y organismos',res:'Arenas, lutitas y carbonatos; fósiles',ej:'Plataformas continentales actuales',
+ t:'Son depósitos marinos someros en los que se enlazan sedimentos terrígenos y restos de organismos. Con el enterramiento, la compactación y la cementación (diagénesis) los transforman en rocas sedimentarias.'},g=>{
+ P(below(665,775,x=>3+14*(1-(x-665)/110)),{fill:'#9fb78a',stroke:'var(--ink)','stroke-width':.5},g)});
+
+F({id:'turb',c:['T','S'],x:830,y:360,n:'Corrientes de turbidez y abanico submarino',ag:'Flujos densos de agua y sedimento por el talud',res:'Turbiditas (secuencias gradadas) y abanicos de fondo oceánico',ej:'Cañones y abanicos submarinos',
+ t:'Avalanchas de sedimento se deslizan por el talud y se frenan en la base, donde depositan capas gradadas: grano grueso abajo y fino arriba. Así se forman los abanicos del fondo oceánico.'},g=>{
+ P(along(785,845,-8),{fill:'none',stroke:'#fff','stroke-width':2.4,'marker-end':'url(#mT)',class:'flow'},g);P(below(815,900,x=>14*Math.min(1,(x-815)/25)),{fill:'#8d8bb8',stroke:'var(--ink)','stroke-width':.5},g)});
+
+/* escalas */
+const sc=$('sc');
+mk('rect',{x:40,y:552,width:100,height:7,fill:'var(--ink)'},sc);mk('rect',{x:140,y:552,width:100,height:7,fill:'none',stroke:'var(--ink)'},sc);
+T(40,576,'0',11,0,sc);T(140,576,'50',11,0,sc);T(240,576,'100 km',11,0,sc);
+T(40,545,'Escala horizontal: 100 unidades = 50 km (perfil de ~450 km)',11,'start',sc);
+T(300,567,'Exageración vertical ×20 (1000 m = 40 unidades)',11,'start',sc);
+mk('path',{d:'M886 250V440',stroke:'var(--ink)'},sc);[[3000,'3000'],[2000,'2000'],[1000,'1000'],[0,'0 m'],[-1000,'−1000']].forEach(r=>{const y=380-r[0]*.04;mk('path',{d:`M880 ${y}H892`,stroke:'var(--ink)'},sc);T(878,y+4,r[1],10,'end',sc)});
+T(872,242,'Altitud / profundidad',10,'end',sc);
+
+/* panel, filtro, leyenda */
+const info=$('info');let cur='all';
+const pill=c=>`<span class="pill" style="background:${CAT[c][1]}">${CAT[c][0]}</span>`;
+function show(id){const f=feats.find(x=>x.id==id);feats.forEach(x=>x.g.classList.toggle('on',x==f));
+ info.innerHTML=`<h2>${f.n}</h2>${f.c.map(pill).join('')}<p>${f.t}</p><dl><dt>Agente</dt><dd>${f.ag}</dd><dt>Resultado</dt><dd>${f.res}</dd><dt>Ejemplo</dt><dd>${f.ej}</dd></dl>${f.links?'<h3 style="margin-top:14px">Fotografías reales</h3><ul>'+f.links.map(l=>`<li><a href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a></li>`).join('')+'</ul>':''}`}
+$('m').addEventListener('click',e=>{const g=e.target.closest('.feat');if(g)show(g.dataset.id)});
+$('m').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){const g=e.target.closest('.feat');if(g){e.preventDefault();show(g.dataset.id)}}});
+function filt(c){cur=c;feats.forEach(f=>f.g.style.opacity=(c=='all'||f.c.includes(c))?1:.15);[...$('bar').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c==c))}
+[['all','Todos los procesos'],...Object.keys(CAT).map(k=>[k,CAT[k][0]])].forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.c=k;b.onclick=()=>filt(k);$('bar').appendChild(b)});
+filt('all');
+const S=i=>`<svg viewBox="0 0 30 18">${i}</svg>`;
+$('lgC').innerHTML=Object.keys(CAT).map(k=>`<li>${S(`<circle cx="15" cy="9" r="8" fill="${CAT[k][1]}"/><text class="bt" x="15" y="13" text-anchor="middle" font-size="11">${k}</text>`).replace('<text','<text style="display:block;fill:#fff;stroke:none"')}${CAT[k][0]}</li>`).join('');
+$('lgS').innerHTML=[
+ ['<path d="M2 14L10 5l5 5 5-4 8 8z" fill="var(--rock)"/>','Roca madre'],
+ ['<rect x="2" y="5" width="26" height="9" fill="#a8703f"/>','Regolito y suelo'],
+ ['<rect x="2" y="5" width="26" height="9" fill="#e6f3fa" stroke="#8fbad3"/>','Hielo glaciar'],
+ ['<path d="M2 9H24" stroke="#1e88b5" stroke-width="3"/>','Río (cauce)'],
+ ['<path d="M2 9H22" stroke="#1e88b5" stroke-width="2"/><path d="M22 4l6 5-6 5z" fill="#1e88b5"/>','Transporte (flecha animada)'],
+ ['<path d="M2 9H22" stroke="#c0392b" stroke-width="2"/><path d="M22 4l6 5-6 5z" fill="#c0392b"/>','Erosión (flecha animada)'],
+ ['<circle cx="15" cy="9" r="7" fill="none" stroke="#1e88b5" stroke-width="2"/><circle cx="15" cy="9" r="2.5" fill="#1e88b5"/>','Flujo hacia el observador'],
+ ['<rect x="2" y="5" width="26" height="9" fill="#a89c8c"/>','Ladera y morrena (derrubios, till)'],
+ ['<rect x="2" y="5" width="26" height="9" fill="#c8a064"/>','Abanico aluvial'],
+ ['<rect x="2" y="5" width="26" height="9" fill="#7fa05a"/>','Llanura de inundación'],
+ ['<rect x="2" y="5" width="26" height="9" fill="#e3c27a"/>','Dunas'],
+ ['<rect x="2" y="5" width="26" height="9" fill="#c9a45c"/>','Delta'],
+ ['<rect x="2" y="5" width="26" height="9" fill="#9fb78a"/>','Plataforma continental'],
+ ['<rect x="2" y="5" width="26" height="9" fill="#8d8bb8"/>','Turbiditas (abanico submarino)'],
+ ['<rect x="2" y="3" width="26" height="12" fill="#3f9bc4" fill-opacity=".5"/>','Agua marina']
+].map(a=>`<li>${S(a[0])}${a[1]}</li>`).join('');
+info.innerHTML='<h2>Del macizo rocoso al fondo marino</h2><p>La meteorización fragmenta o disuelve la roca; la erosión retira esos materiales; el transporte los mueve por agua, hielo, viento o gravedad; y la sedimentación los deposita. Al enterrarse, los sedimentos se compactan y cementan hasta formar rocas sedimentarias.</p><p><small>Pulsa un símbolo del mapa. El perfil es esquemático y no corresponde a un lugar real.</small></p>';
+</script>
+</body>
+</html>
